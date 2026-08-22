@@ -4,189 +4,140 @@
 <meta charset="UTF-8" />
 <title>Now Playing</title>
 <style>
-  @font-face {
-    font-family: 'InterVar';
-    src: local('Inter'), local('Helvetica Neue'), local('Arial');
+  :root {
+    --accent: #1DB954;
+    --text-color: #ffffff;
+    --scrim-opacity: 0.62;
+    --blur: 38px;
+    --radius: 10px;
+    --font-family: 'InterVar', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+    --font-scale: 1;
   }
+
+  @font-face { font-family: 'InterVar'; src: local('Inter'); }
+
   * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
   html, body {
     margin: 0; padding: 0; width: 100%; height: 100%;
-    font-family: 'InterVar', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
-    overflow: hidden;
-    background: #0a0a0a;
-    color: #fff;
+    font-family: var(--font-family);
+    overflow: hidden; background: #0a0a0a; color: var(--text-color);
   }
 
   /* ---------- SETUP SCREEN ---------- */
-  #setup {
-    position: absolute; inset: 0;
-    display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(ellipse at 30% 20%, #1a1a1a 0%, #050505 70%);
-    padding: 32px;
-  }
+  #setup { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 30% 20%, #1a1a1a 0%, #050505 70%); padding: 32px; }
   #setup.hidden { display: none; }
-  .setup-card {
-    max-width: 340px; width: 100%;
-    text-align: left;
-  }
-  .setup-eyebrow {
-    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
-    color: #6b6b6b; margin-bottom: 10px; font-weight: 600;
-  }
-  .setup-title {
-    font-size: 26px; font-weight: 800; letter-spacing: -0.02em;
-    margin: 0 0 8px 0; line-height: 1.15;
-  }
-  .setup-sub {
-    font-size: 13px; color: #9a9a9a; line-height: 1.5; margin-bottom: 22px;
-  }
+  .setup-card { max-width: 340px; width: 100%; text-align: left; }
+  .setup-eyebrow { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #6b6b6b; margin-bottom: 10px; font-weight: 600; }
+  .setup-title { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 8px 0; line-height: 1.15; }
+  .setup-sub { font-size: 13px; color: #9a9a9a; line-height: 1.5; margin-bottom: 22px; }
   .setup-sub a { color: #1DB954; text-decoration: none; }
   .setup-sub a:hover { text-decoration: underline; }
-  #clientIdInput {
-    width: 100%; padding: 12px 14px; border-radius: 10px;
-    border: 1px solid #2a2a2a; background: #131313; color: #fff;
-    font-size: 13px; margin-bottom: 12px; outline: none;
-    font-family: monospace;
-  }
+  #clientIdInput { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #2a2a2a;
+    background: #131313; color: #fff; font-size: 13px; margin-bottom: 12px; outline: none; font-family: monospace; }
   #clientIdInput:focus { border-color: #1DB954; }
-  #connectBtn {
-    width: 100%; padding: 13px; border-radius: 10px; border: none;
-    background: #1DB954; color: #000; font-weight: 700; font-size: 14px;
-    cursor: pointer; letter-spacing: -0.01em;
-  }
+  #connectBtn { width: 100%; padding: 13px; border-radius: 10px; border: none; background: #1DB954;
+    color: #000; font-weight: 700; font-size: 14px; cursor: pointer; letter-spacing: -0.01em; }
   #connectBtn:hover { background: #22e065; }
   #connectBtn:disabled { background: #2a2a2a; color: #666; cursor: default; }
-  .setup-error {
-    color: #ff6b6b; font-size: 12px; margin-top: 10px; min-height: 16px;
-  }
-  .redirect-hint {
-    margin-top: 18px; padding: 12px; background: #101010; border-radius: 8px;
-    font-size: 11px; color: #7a7a7a; line-height: 1.6; border: 1px solid #202020;
-  }
-  .redirect-hint code {
-    color: #d6d6d6; background: #1c1c1c; padding: 1px 5px; border-radius: 4px;
-  }
+  .setup-error { color: #ff6b6b; font-size: 12px; margin-top: 10px; min-height: 16px; }
+  .redirect-hint { margin-top: 18px; padding: 12px; background: #101010; border-radius: 8px; font-size: 11px;
+    color: #7a7a7a; line-height: 1.6; border: 1px solid #202020; }
+  .redirect-hint code { color: #d6d6d6; background: #1c1c1c; padding: 1px 5px; border-radius: 4px; }
 
   /* ---------- MAIN DISPLAY ---------- */
-  #stage {
-    position: absolute; inset: 0; display: none;
-  }
+  #stage { position: absolute; inset: 0; display: none; }
   #stage.active { display: block; }
 
-  .bg-layer {
-    position: absolute; inset: -30px;
-    background-size: cover; background-position: center;
-    filter: blur(38px) saturate(1.3) brightness(0.55);
-    transform: scale(1.15);
-    transition: opacity 900ms ease;
-  }
-  #bgA { opacity: 1; z-index: 1; }
-  #bgB { opacity: 0; z-index: 2; }
+  .bg-layer { position: absolute; inset: -30px; background-size: cover; background-position: center;
+    filter: blur(var(--blur)) saturate(1.3) brightness(0.55); transform: scale(1.15); transition: opacity 900ms ease; }
+  #bgA { opacity: 1; z-index: 1; } #bgB { opacity: 0; z-index: 2; }
 
-  .scrim {
-    position: absolute; inset: 0; z-index: 3;
-    background: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.15) 45%, rgba(0,0,0,0.75) 100%);
-  }
+  .scrim { position: absolute; inset: 0; z-index: 3;
+    background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0, calc(var(--scrim-opacity) * 0.5)) 45%, rgba(0,0,0, var(--scrim-opacity)) 100%); }
 
-  .idle-msg {
-    position: absolute; inset: 0; z-index: 4;
-    display: none; align-items: center; justify-content: center;
-    flex-direction: column; gap: 10px;
-  }
+  .idle-msg { position: absolute; inset: 0; z-index: 4; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; }
   .idle-msg.show { display: flex; }
-  .idle-msg .dot {
-    width: 7px; height: 7px; border-radius: 50%; background: #666;
-    animation: pulse 1.6s ease-in-out infinite;
-  }
+  .idle-msg .dot { width: 7px; height: 7px; border-radius: 50%; background: #666; animation: pulse 1.6s ease-in-out infinite; }
   @keyframes pulse { 0%,100% { opacity: 0.3; } 50% { opacity: 1; } }
   .idle-msg .idle-text { font-size: 12px; color: #8a8a8a; letter-spacing: 0.02em; }
 
-  /* toggle */
-  .lyrics-toggle {
-    position: absolute; top: 22px; right: 22px; z-index: 10;
-    display: flex; align-items: center; gap: 8px;
-    padding: 7px 12px 7px 14px; border-radius: 999px;
-    background: rgba(20,20,20,0.5); backdrop-filter: blur(14px);
-    border: 1px solid rgba(255,255,255,0.08);
-  }
+  /* top controls */
+  .top-controls { position: absolute; top: 18px; left: 18px; right: 18px; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; }
+  .icon-btn { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: rgba(20,20,20,0.5); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.08);
+    cursor: pointer; flex-shrink: 0; }
+  .icon-btn svg { width: 15px; height: 15px; fill: rgba(255,255,255,0.85); }
+  .lyrics-toggle { display: flex; align-items: center; gap: 8px; padding: 7px 12px 7px 14px; border-radius: 999px;
+    background: rgba(20,20,20,0.5); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.08); }
   .lyrics-toggle .label { font-size: 11px; font-weight: 600; color: #d8d8d8; letter-spacing: 0.02em; }
-  .switch {
-    width: 34px; height: 19px; border-radius: 999px; background: #3a3a3a;
-    position: relative; cursor: pointer; transition: background 200ms ease;
-  }
-  .switch.on { background: #1DB954; }
-  .switch::after {
-    content: ''; position: absolute; top: 2px; left: 2px;
-    width: 15px; height: 15px; border-radius: 50%; background: #fff;
-    transition: transform 200ms ease;
-  }
+  .switch { width: 34px; height: 19px; border-radius: 999px; background: #3a3a3a; position: relative; cursor: pointer; transition: background 200ms ease; }
+  .switch.on { background: var(--accent); }
+  .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; transition: transform 200ms ease; }
   .switch.on::after { transform: translateX(15px); }
 
-  /* now playing block */
-  .now-playing {
-    position: absolute; left: 26px; bottom: 26px; right: 26px; z-index: 5;
-    display: flex; align-items: flex-end; gap: 14px;
-  }
-  .cover-thumb {
-    width: 56px; height: 56px; border-radius: 8px; flex-shrink: 0;
-    background-size: cover; background-position: center;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
-  }
-  .track-meta { min-width: 0; flex: 1; }
-  .track-title {
-    font-size: 19px; font-weight: 800; letter-spacing: -0.02em;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    margin-bottom: 3px;
-  }
-  .track-artist {
-    font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.75);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .spotify-badge {
-    display: flex; align-items: center; gap: 5px; margin-top: 8px;
-  }
-  .spotify-badge svg { width: 13px; height: 13px; }
-  .spotify-badge span {
-    font-size: 10.5px; font-weight: 700; color: rgba(255,255,255,0.55);
-    letter-spacing: 0.03em;
-  }
-  .progress-track {
-    position: absolute; left: 26px; right: 26px; bottom: 108px; z-index: 5;
-    height: 2px; background: rgba(255,255,255,0.18); border-radius: 2px; overflow: hidden;
-  }
-  .progress-fill {
-    height: 100%; background: rgba(255,255,255,0.85); width: 0%;
-    transition: width 900ms linear;
-  }
+  /* now playing block - repositionable */
+  .now-playing { position: absolute; z-index: 5; display: flex; align-items: flex-end; gap: 14px; max-width: calc(100% - 52px); }
+  body[data-layout="bottom-left"] .now-playing { left: 26px; bottom: 26px; }
+  body[data-layout="bottom-center"] .now-playing { left: 50%; bottom: 26px; transform: translateX(-50%); flex-direction: column; align-items: center; text-align: center; }
+  body[data-layout="top-left"] .now-playing { left: 26px; top: 64px; }
+  body[data-layout="center"] .now-playing { left: 50%; top: 50%; transform: translate(-50%, -50%); flex-direction: column; align-items: center; text-align: center; }
 
-  /* lyrics panel */
-  .lyrics-panel {
-    position: absolute; left: 0; right: 0; bottom: 0; z-index: 8;
-    max-height: 62%; 
-    background: rgba(10,10,10,0.55); backdrop-filter: blur(24px);
-    border-top: 1px solid rgba(255,255,255,0.08);
-    transform: translateY(100%);
-    transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
-    padding: 22px 26px 130px 26px;
-    overflow-y: auto;
-  }
-  .lyrics-panel.open { transform: translateY(0); }
-  .lyrics-panel::-webkit-scrollbar { width: 4px; }
-  .lyrics-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
-  .lyrics-text {
-    font-size: 14.5px; line-height: 1.85; color: rgba(255,255,255,0.88);
-    white-space: pre-line; font-weight: 500;
-  }
-  .lyrics-empty {
-    font-size: 13px; color: #777; font-style: italic;
-  }
-  .lyrics-heading {
-    font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
-    color: #6b6b6b; margin-bottom: 14px;
-  }
+  .cover-thumb { width: 56px; height: 56px; border-radius: var(--radius); flex-shrink: 0; background-size: cover; background-position: center; box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
+  body[data-layout="center"] .cover-thumb, body[data-layout="bottom-center"] .cover-thumb { width: 108px; height: 108px; margin-bottom: 6px; }
+  .track-meta { min-width: 0; flex: 1; }
+  .track-title { font-size: calc(19px * var(--font-scale)); font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
+  .track-artist { font-size: calc(13px * var(--font-scale)); font-weight: 500; color: rgba(255,255,255,0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spotify-badge { display: flex; align-items: center; gap: 5px; margin-top: 8px; }
+  body[data-layout="center"] .spotify-badge, body[data-layout="bottom-center"] .spotify-badge { justify-content: center; }
+  .spotify-badge svg { width: 13px; height: 13px; }
+  .spotify-badge span { font-size: 10.5px; font-weight: 700; color: rgba(255,255,255,0.55); letter-spacing: 0.03em; }
+
+  .progress-track { position: absolute; left: 26px; right: 26px; bottom: 108px; z-index: 5; height: 2px; background: rgba(255,255,255,0.18); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 900ms linear; }
+
+  /* Spotify-style synced lyrics panel */
+  .lyrics-panel { position: absolute; inset: 0; z-index: 8; background: rgba(6,6,6,0.72); backdrop-filter: blur(26px);
+    opacity: 0; pointer-events: none; transition: opacity 320ms ease; display: flex; align-items: center; justify-content: center; }
+  .lyrics-panel.open { opacity: 1; pointer-events: auto; }
+  .lyrics-scroll { width: 100%; max-width: 620px; height: 100%; overflow-y: auto; padding: 40vh 40px; scroll-behavior: smooth; }
+  .lyrics-scroll::-webkit-scrollbar { width: 0; }
+  .lyric-line { font-size: calc(21px * var(--font-scale)); font-weight: 800; line-height: 1.5; color: rgba(255,255,255,0.28);
+    letter-spacing: -0.01em; margin-bottom: 6px; transition: color 300ms ease, transform 300ms ease, filter 300ms ease; filter: blur(0px); transform-origin: left center; }
+  .lyric-line.active { color: var(--text-color); transform: scale(1.04); }
+  .lyric-line.past { color: rgba(255,255,255,0.16); }
+  .lyrics-empty { font-size: 14px; color: #777; font-style: italic; text-align: center; }
+  .lyrics-plain { font-size: calc(15px * var(--font-scale)); line-height: 1.9; color: rgba(255,255,255,0.85); white-space: pre-line; font-weight: 500; }
+
+  /* Settings / theme editor panel */
+  .settings-panel { position: absolute; top: 0; left: 0; bottom: 0; width: 280px; z-index: 20;
+    background: rgba(10,10,10,0.88); backdrop-filter: blur(30px); border-right: 1px solid rgba(255,255,255,0.08);
+    transform: translateX(-100%); transition: transform 320ms cubic-bezier(0.22,1,0.36,1); padding: 22px 20px; overflow-y: auto; }
+  .settings-panel.open { transform: translateX(0); }
+  .settings-panel::-webkit-scrollbar { width: 4px; }
+  .settings-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+  .settings-title { font-size: 15px; font-weight: 800; margin-bottom: 18px; letter-spacing: -0.01em; }
+  .field-group { margin-bottom: 18px; }
+  .field-label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8a8a8a; margin-bottom: 8px; display: block; }
+  .color-row { display: flex; gap: 10px; align-items: center; }
+  .color-row input[type="color"] { width: 34px; height: 34px; border: none; border-radius: 8px; background: none; cursor: pointer; padding: 0; }
+  .color-row span { font-size: 12px; color: #ccc; font-family: monospace; }
+  .slider-row { display: flex; align-items: center; gap: 10px; }
+  .slider-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .slider-row .val { font-size: 11px; color: #999; width: 34px; text-align: right; font-family: monospace; }
+  select, .seg-control { width: 100%; }
+  select { padding: 9px 10px; border-radius: 8px; background: #161616; border: 1px solid #2a2a2a; color: #eee; font-size: 12px; }
+  .seg-control { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .seg-btn { padding: 8px 6px; font-size: 11px; text-align: center; border-radius: 7px; background: #161616;
+    border: 1px solid #2a2a2a; color: #999; cursor: pointer; }
+  .seg-btn.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 700; }
+  .reset-btn { width: 100%; padding: 10px; border-radius: 8px; background: transparent; border: 1px solid #333;
+    color: #999; font-size: 12px; cursor: pointer; margin-top: 4px; }
+  .reset-btn:hover { border-color: #555; color: #ccc; }
 </style>
 </head>
-<body>
+<body data-layout="bottom-left">
 
   <div id="setup">
     <div class="setup-card">
@@ -200,9 +151,7 @@
       <input id="clientIdInput" placeholder="Spotify Client ID" spellcheck="false" />
       <button id="connectBtn">Connect Spotify</button>
       <div class="setup-error" id="setupError"></div>
-      <div class="redirect-hint">
-        First time? Create an app at the link above, add the redirect URI shown, copy the Client ID here. No client secret needed — this uses PKCE.
-      </div>
+      <div class="redirect-hint">First time? Create an app at the link above, add the redirect URI shown, copy the Client ID here. No client secret needed — this uses PKCE.</div>
     </div>
   </div>
 
@@ -211,14 +160,16 @@
     <div class="bg-layer" id="bgB"></div>
     <div class="scrim"></div>
 
-    <div class="idle-msg" id="idleMsg">
-      <div class="dot"></div>
-      <div class="idle-text">Nothing playing right now</div>
-    </div>
+    <div class="idle-msg" id="idleMsg"><div class="dot"></div><div class="idle-text">Nothing playing right now</div></div>
 
-    <div class="lyrics-toggle">
-      <span class="label">Lyrics</span>
-      <div class="switch" id="lyricsSwitch"></div>
+    <div class="top-controls">
+      <div class="icon-btn" id="settingsBtn" title="Customize">
+        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.63c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+      </div>
+      <div class="lyrics-toggle">
+        <span class="label">Lyrics</span>
+        <div class="switch" id="lyricsSwitch"></div>
+      </div>
     </div>
 
     <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
@@ -236,8 +187,65 @@
     </div>
 
     <div class="lyrics-panel" id="lyricsPanel">
-      <div class="lyrics-heading">Lyrics</div>
-      <div class="lyrics-text" id="lyricsText">—</div>
+      <div class="lyrics-scroll" id="lyricsScroll">
+        <div class="lyrics-empty">Loading lyrics…</div>
+      </div>
+    </div>
+
+    <div class="settings-panel" id="settingsPanel">
+      <div class="settings-title">Customize</div>
+
+      <div class="field-group">
+        <span class="field-label">Accent Color</span>
+        <div class="color-row"><input type="color" id="accentColor" value="#1DB954" /><span id="accentColorVal">#1DB954</span></div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Text Color</span>
+        <div class="color-row"><input type="color" id="textColor" value="#ffffff" /><span id="textColorVal">#ffffff</span></div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Background Darkness</span>
+        <div class="slider-row"><input type="range" id="scrimSlider" min="0" max="90" value="62" /><span class="val" id="scrimVal">62%</span></div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Background Blur</span>
+        <div class="slider-row"><input type="range" id="blurSlider" min="0" max="80" value="38" /><span class="val" id="blurVal">38px</span></div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Font</span>
+        <select id="fontSelect">
+          <option value="'InterVar', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">System Sans</option>
+          <option value="'Georgia', 'Times New Roman', serif">Serif</option>
+          <option value="'Consolas', 'Courier New', monospace">Mono</option>
+          <option value="'Trebuchet MS', 'Verdana', sans-serif">Rounded</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Text Size</span>
+        <div class="slider-row"><input type="range" id="fontScaleSlider" min="80" max="140" value="100" /><span class="val" id="fontScaleVal">100%</span></div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Corner Roundness</span>
+        <div class="slider-row"><input type="range" id="radiusSlider" min="0" max="28" value="10" /><span class="val" id="radiusVal">10px</span></div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Layout Position</span>
+        <div class="seg-control">
+          <div class="seg-btn active" data-layout="bottom-left">Bottom Left</div>
+          <div class="seg-btn" data-layout="bottom-center">Bottom Center</div>
+          <div class="seg-btn" data-layout="top-left">Top Left</div>
+          <div class="seg-btn" data-layout="center">Center</div>
+        </div>
+      </div>
+
+      <button class="reset-btn" id="resetThemeBtn">Reset to Default</button>
     </div>
   </div>
 
