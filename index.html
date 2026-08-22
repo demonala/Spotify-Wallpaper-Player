@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Now Playing</title>
+<style>
+  @font-face {
+    font-family: 'InterVar';
+    src: local('Inter'), local('Helvetica Neue'), local('Arial');
+  }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    font-family: 'InterVar', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+    overflow: hidden;
+    background: #0a0a0a;
+    color: #fff;
+  }
+
+  /* ---------- SETUP SCREEN ---------- */
+  #setup {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 30% 20%, #1a1a1a 0%, #050505 70%);
+    padding: 32px;
+  }
+  #setup.hidden { display: none; }
+  .setup-card {
+    max-width: 340px; width: 100%;
+    text-align: left;
+  }
+  .setup-eyebrow {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #6b6b6b; margin-bottom: 10px; font-weight: 600;
+  }
+  .setup-title {
+    font-size: 26px; font-weight: 800; letter-spacing: -0.02em;
+    margin: 0 0 8px 0; line-height: 1.15;
+  }
+  .setup-sub {
+    font-size: 13px; color: #9a9a9a; line-height: 1.5; margin-bottom: 22px;
+  }
+  .setup-sub a { color: #1DB954; text-decoration: none; }
+  .setup-sub a:hover { text-decoration: underline; }
+  #clientIdInput {
+    width: 100%; padding: 12px 14px; border-radius: 10px;
+    border: 1px solid #2a2a2a; background: #131313; color: #fff;
+    font-size: 13px; margin-bottom: 12px; outline: none;
+    font-family: monospace;
+  }
+  #clientIdInput:focus { border-color: #1DB954; }
+  #connectBtn {
+    width: 100%; padding: 13px; border-radius: 10px; border: none;
+    background: #1DB954; color: #000; font-weight: 700; font-size: 14px;
+    cursor: pointer; letter-spacing: -0.01em;
+  }
+  #connectBtn:hover { background: #22e065; }
+  #connectBtn:disabled { background: #2a2a2a; color: #666; cursor: default; }
+  .setup-error {
+    color: #ff6b6b; font-size: 12px; margin-top: 10px; min-height: 16px;
+  }
+  .redirect-hint {
+    margin-top: 18px; padding: 12px; background: #101010; border-radius: 8px;
+    font-size: 11px; color: #7a7a7a; line-height: 1.6; border: 1px solid #202020;
+  }
+  .redirect-hint code {
+    color: #d6d6d6; background: #1c1c1c; padding: 1px 5px; border-radius: 4px;
+  }
+
+  /* ---------- MAIN DISPLAY ---------- */
+  #stage {
+    position: absolute; inset: 0; display: none;
+  }
+  #stage.active { display: block; }
+
+  .bg-layer {
+    position: absolute; inset: -30px;
+    background-size: cover; background-position: center;
+    filter: blur(38px) saturate(1.3) brightness(0.55);
+    transform: scale(1.15);
+    transition: opacity 900ms ease;
+  }
+  #bgA { opacity: 1; z-index: 1; }
+  #bgB { opacity: 0; z-index: 2; }
+
+  .scrim {
+    position: absolute; inset: 0; z-index: 3;
+    background: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.15) 45%, rgba(0,0,0,0.75) 100%);
+  }
+
+  .idle-msg {
+    position: absolute; inset: 0; z-index: 4;
+    display: none; align-items: center; justify-content: center;
+    flex-direction: column; gap: 10px;
+  }
+  .idle-msg.show { display: flex; }
+  .idle-msg .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: #666;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 0.3; } 50% { opacity: 1; } }
+  .idle-msg .idle-text { font-size: 12px; color: #8a8a8a; letter-spacing: 0.02em; }
+
+  /* toggle */
+  .lyrics-toggle {
+    position: absolute; top: 22px; right: 22px; z-index: 10;
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 12px 7px 14px; border-radius: 999px;
+    background: rgba(20,20,20,0.5); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .lyrics-toggle .label { font-size: 11px; font-weight: 600; color: #d8d8d8; letter-spacing: 0.02em; }
+  .switch {
+    width: 34px; height: 19px; border-radius: 999px; background: #3a3a3a;
+    position: relative; cursor: pointer; transition: background 200ms ease;
+  }
+  .switch.on { background: #1DB954; }
+  .switch::after {
+    content: ''; position: absolute; top: 2px; left: 2px;
+    width: 15px; height: 15px; border-radius: 50%; background: #fff;
+    transition: transform 200ms ease;
+  }
+  .switch.on::after { transform: translateX(15px); }
+
+  /* now playing block */
+  .now-playing {
+    position: absolute; left: 26px; bottom: 26px; right: 26px; z-index: 5;
+    display: flex; align-items: flex-end; gap: 14px;
+  }
+  .cover-thumb {
+    width: 56px; height: 56px; border-radius: 8px; flex-shrink: 0;
+    background-size: cover; background-position: center;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+  }
+  .track-meta { min-width: 0; flex: 1; }
+  .track-title {
+    font-size: 19px; font-weight: 800; letter-spacing: -0.02em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-bottom: 3px;
+  }
+  .track-artist {
+    font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.75);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .spotify-badge {
+    display: flex; align-items: center; gap: 5px; margin-top: 8px;
+  }
+  .spotify-badge svg { width: 13px; height: 13px; }
+  .spotify-badge span {
+    font-size: 10.5px; font-weight: 700; color: rgba(255,255,255,0.55);
+    letter-spacing: 0.03em;
+  }
+  .progress-track {
+    position: absolute; left: 26px; right: 26px; bottom: 108px; z-index: 5;
+    height: 2px; background: rgba(255,255,255,0.18); border-radius: 2px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: rgba(255,255,255,0.85); width: 0%;
+    transition: width 900ms linear;
+  }
+
+  /* lyrics panel */
+  .lyrics-panel {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 8;
+    max-height: 62%; 
+    background: rgba(10,10,10,0.55); backdrop-filter: blur(24px);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    transform: translateY(100%);
+    transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    padding: 22px 26px 130px 26px;
+    overflow-y: auto;
+  }
+  .lyrics-panel.open { transform: translateY(0); }
+  .lyrics-panel::-webkit-scrollbar { width: 4px; }
+  .lyrics-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+  .lyrics-text {
+    font-size: 14.5px; line-height: 1.85; color: rgba(255,255,255,0.88);
+    white-space: pre-line; font-weight: 500;
+  }
+  .lyrics-empty {
+    font-size: 13px; color: #777; font-style: italic;
+  }
+  .lyrics-heading {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    color: #6b6b6b; margin-bottom: 14px;
+  }
+</style>
+</head>
+<body>
+
+  <div id="setup">
+    <div class="setup-card">
+      <div class="setup-eyebrow">Now Playing · Desktop Widget</div>
+      <div class="setup-title">Connect Spotify</div>
+      <div class="setup-sub">
+        Paste the Client ID from your own
+        <a href="https://developer.spotify.com/dashboard" target="_blank">Spotify Developer app</a>.
+        Set its Redirect URI to <code>http://127.0.0.1:8888/callback</code>.
+      </div>
+      <input id="clientIdInput" placeholder="Spotify Client ID" spellcheck="false" />
+      <button id="connectBtn">Connect Spotify</button>
+      <div class="setup-error" id="setupError"></div>
+      <div class="redirect-hint">
+        First time? Create an app at the link above, add the redirect URI shown, copy the Client ID here. No client secret needed — this uses PKCE.
+      </div>
+    </div>
+  </div>
+
+  <div id="stage">
+    <div class="bg-layer" id="bgA"></div>
+    <div class="bg-layer" id="bgB"></div>
+    <div class="scrim"></div>
+
+    <div class="idle-msg" id="idleMsg">
+      <div class="dot"></div>
+      <div class="idle-text">Nothing playing right now</div>
+    </div>
+
+    <div class="lyrics-toggle">
+      <span class="label">Lyrics</span>
+      <div class="switch" id="lyricsSwitch"></div>
+    </div>
+
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div class="now-playing" id="nowPlaying">
+      <div class="cover-thumb" id="coverThumb"></div>
+      <div class="track-meta">
+        <div class="track-title" id="trackTitle">—</div>
+        <div class="track-artist" id="trackArtist">—</div>
+        <div class="spotify-badge">
+          <svg viewBox="0 0 24 24" fill="#1DB954"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
+          <span>SPOTIFY</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="lyrics-panel" id="lyricsPanel">
+      <div class="lyrics-heading">Lyrics</div>
+      <div class="lyrics-text" id="lyricsText">—</div>
+    </div>
+  </div>
+
+<script src="/app.js"></script>
+</body>
+</html>
