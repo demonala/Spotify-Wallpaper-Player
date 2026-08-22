@@ -28,10 +28,10 @@ function startLocalServer() {
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 420,
-    height: 720,
-    minWidth: 320,
-    minHeight: 480,
+    width: 440,
+    height: 760,
+    minWidth: 280,
+    minHeight: 280,
     frame: false,
     resizable: true,
     backgroundColor: '#0a0a0a',
@@ -42,11 +42,15 @@ function createWindow() {
     },
   });
 
-  // Simple drag-to-move since there's no title bar.
+  // Thin drag strip along the very top edge only, so the window can be moved
+  // without covering the settings/lyrics buttons or any interactive controls.
   win.webContents.on('did-finish-load', () => {
     win.webContents.insertCSS(`
-      body { -webkit-app-region: drag; }
-      button, input, .switch, .lyrics-panel { -webkit-app-region: no-drag; }
+      body::before {
+        content: '';
+        position: fixed; top: 0; left: 0; right: 0; height: 10px;
+        -webkit-app-region: drag; z-index: 999;
+      }
     `);
   });
 
